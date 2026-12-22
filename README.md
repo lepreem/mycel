@@ -5,7 +5,10 @@ see how it all connects.
 
 ## Install it
 
-You need a Mac and [Bun](https://bun.com) to build the app:
+You need a Mac and [Bun](https://bun.com) to build the app. On Windows there's no app build yet, so
+run `bun install` and `bun start`, then open http://localhost:4747.
+
+On a Mac:
 
 ```bash
 bun install
