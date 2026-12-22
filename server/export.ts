@@ -7,6 +7,7 @@ import { pipeline } from "node:stream/promises";
 import yazl from "yazl";
 import { toMarkdown, type PMNode } from "../shared/pm";
 import { ASSET_DIR, DATA_DIR, db } from "./db";
+import { getPreamble } from "./preamble";
 
 const safe = (s: string) => s.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-").replace(/^\.+/, "").trim().slice(0, 100) || "Untitled";
 
@@ -39,6 +40,7 @@ const README = `This is a full export from Mycel.
 
 notes/     every note as Markdown, in the same folders as in the app. Opens in any editor.
 assets/    every image and file your notes use.
+preamble.tex   your own LaTeX commands, if you have any. Formulas in notes/ may use them.
 mycel.db   the complete database: note history, flashcard progress, trash, everything.
 
 To restore: quit Mycel, rename the Mycel folder in your home folder (to keep it as a spare), make a
@@ -89,6 +91,7 @@ export async function buildExport(onProgress: (done: number, total: number) => v
     // Databases as they were in SiYuan, kept by the importer.
     const originals = join(DATA_DIR, "siyuan-originals");
     for (const f of files(originals)) zip.addFile(join(originals, f), `siyuan-originals/${f}`);
+    if (getPreamble().trim()) zip.addBuffer(Buffer.from(getPreamble()), "preamble.tex");
     zip.addFile(copy, "mycel.db");
     zip.addBuffer(Buffer.from(README), "README.txt");
     zip.end();

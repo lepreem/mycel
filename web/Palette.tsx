@@ -1,4 +1,4 @@
-import { CalendarDays, CloudUpload, Download, FilePlus2, Heading, Layers, Moon, Orbit, Search, Shuffle, Text } from "lucide-react";
+import { CalendarDays, CloudUpload, Download, FilePlus2, Heading, Layers, Moon, Orbit, Search, Shuffle, Sigma, Text } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { bus } from "./bus";
 import { api, go, isDark, newDoc, openDaily, openDoc, setPref, tree, type Hit } from "./store";
@@ -39,6 +39,7 @@ export function Palette() {
     { key: "c-cards", icon: <Layers {...I} />, label: "Review flashcards", run: () => go("cards") },
     { key: "c-random", icon: <Shuffle {...I} />, label: "Open a random note", run: () => { const d = t.docs[Math.floor(Math.random() * t.docs.length)]; if (d) openDoc(d.id); } },
     { key: "c-theme", icon: <Moon {...I} />, label: "Switch between light and dark", run: () => setPref({ theme: isDark() ? "light" : "dark" }) },
+    { key: "c-preamble", icon: <Sigma {...I} />, label: "LaTeX preamble", run: () => go("preamble") },
     { key: "c-import", icon: <Download {...I} />, label: "Import notes", run: () => go("import") },
     { key: "c-drive", icon: <CloudUpload {...I} />, label: "Export to Google Drive", run: () => go("export?go") },
   ];

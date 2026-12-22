@@ -2,6 +2,7 @@
 export type Event =
   | { type: "tree" }
   | { type: "doc"; id: string; rev: number; client?: string }
+  | { type: "preamble"; client?: string }
   | { type: "import"; stage: string; done: number; total: number };
 
 const open = new Set<ReadableStreamDefaultController<Uint8Array>>();

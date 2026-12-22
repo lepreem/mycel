@@ -145,6 +145,7 @@ function SiyuanReport({ r }: { r: Report }) {
         <div><dt>Text check</dt><dd>{exact === r.audit.checked ? `All ${r.audit.checked.toLocaleString()} notes match the originals, character for character` : `${exact.toLocaleString()} of ${r.audit.checked.toLocaleString()} notes match exactly`}</dd></div>
         <div><dt>Files</dt><dd>{plural(r.assets.copied, "file")} copied{r.assets.present ? `, ${r.assets.present.toLocaleString()} already here` : ""}</dd></div>
         <div><dt>Links</dt><dd>{(r.links.total - r.links.broken).toLocaleString()} of {r.links.total.toLocaleString()} lead somewhere</dd></div>
+        {r.macros > 0 && <div><dt>LaTeX</dt><dd>{plural(r.macros, "command")} from SiYuan added to your preamble</dd></div>}
         {r.cards.withProgress + r.cards.fresh > 0 && <div><dt>Flashcards</dt><dd>{r.cards.withProgress} with their review progress, {r.cards.fresh} starting fresh</dd></div>}
         {r.created > 0 && r.updated > 0 && <div><dt>Updated</dt><dd>{plural(r.updated, "note")}</dd></div>}
         {r.unchanged > 0 && <div><dt>Unchanged</dt><dd>{plural(r.unchanged, "note")}</dd></div>}
@@ -255,6 +256,7 @@ export function SettingsView() {
       <Seg label="Theme" value={s.theme} options={[["system", "Match system"], ["light", "Light"], ["dark", "Dark"]]} onPick={(theme) => setPref({ theme })} />
       <Seg label="Text" value={s.font} options={[["sans", "Sans"], ["serif", "Serif"]]} onPick={(font) => setPref({ font })} />
       <Seg label="Page width" value={s.wide ? "wide" : "normal"} options={[["normal", "Comfortable"], ["wide", "Wide"]]} onPick={(w) => setPref({ wide: w === "wide" })} />
+      <div className="setting"><span>LaTeX commands for all formulas</span><button type="button" className="btn" onClick={() => go("preamble")}>Edit preamble</button></div>
       <h2>Keys</h2>
       <dl className="keys">{keys.map(([k, v]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{v}</dd></div>)}</dl>
       <h2>Privacy</h2>

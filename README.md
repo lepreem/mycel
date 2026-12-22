@@ -36,6 +36,22 @@ A few things change shape:
 | Tabs | Collapsible sections |
 | Encrypted notebooks | Not imported. Decrypt them in SiYuan first. |
 
+## Your own LaTeX commands
+
+Settings → Edit preamble (⌘4 in the app, Ctrl+4 on Windows and Linux). Whatever you define there works in every formula, in every
+note, and formulas redraw as you type.
+
+```latex
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\norm}[2][2]{\left\| #2 \right\|_{#1}}   % the first argument defaults to 2
+\DeclareMathOperator*{\argmin}{arg\,min}
+```
+
+`\newcommand`, `\renewcommand`, `\providecommand`, `\def`, `\let` and `\DeclareMathOperator` work.
+Packages and `\newenvironment` don't, because formulas are drawn by KaTeX and not by a full LaTeX.
+The page points out lines it can't use, and the rest keep working. Importing a SiYuan workspace
+folder brings over the KaTeX macros you set up there. Exports include the preamble as `preamble.tex`.
+
 ## Export to Google Drive
 
 Press **Export to Google Drive** in the sidebar. The first time, Google asks you to sign in. After

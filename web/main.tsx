@@ -14,6 +14,7 @@ import { NoteView, Preview } from "./editor/NoteEditor";
 import { LANGUAGES } from "./editor/schema";
 import { GraphView } from "./Graph";
 import { Palette } from "./Palette";
+import { loadPreamble, PreambleView } from "./preamble";
 import { SidePanel } from "./SidePanel";
 import { Sidebar } from "./Sidebar";
 import { api, applyTheme, connect, desktop, go, loadTree, newDoc, openDaily, route, setPref, settings, toasts, tree } from "./store";
@@ -57,7 +58,7 @@ function App() {
   const r = route.use(), s = settings.use(), t = tree.use();
   const [ready, setReady] = useState(false), [error, setError] = useState(""), [bumped, bump] = useState(0);
   const main = useRef<HTMLElement>(null);
-  useEffect(() => { applyTheme(); connect(); loadTree().then(() => setReady(true), (e) => setError(e.message)); return bus.on("reload-note", () => bump((n) => n + 1)); }, []);
+  useEffect(() => { applyTheme(); connect(); Promise.all([loadTree(), loadPreamble()]).then(() => setReady(true), (e) => setError(e.message)); return bus.on("reload-note", () => bump((n) => n + 1)); }, []);
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey)) return;
@@ -77,7 +78,7 @@ function App() {
   useEffect(() => { if (innerWidth < 760) setPref({ sidebar: false, panel: null }); main.current?.scrollTo(0, 0); if (r.view !== "d") document.title = "Mycel"; }, [r.view, r.id]);
   if (error) return <div className="empty"><h1>Can't reach your notes</h1><p>{error}</p><button type="button" className="btn" onClick={() => location.reload()}>Try again</button></div>;
   if (!ready) return null;
-  const views: Record<string, ReactNode> = { home: <Home />, graph: <GraphView />, cards: <Cards />, import: <Import />, export: <Export />, trash: <Trash />, settings: <SettingsView /> };
+  const views: Record<string, ReactNode> = { home: <Home />, graph: <GraphView />, cards: <Cards />, import: <Import />, export: <Export />, trash: <Trash />, settings: <SettingsView />, preamble: <PreambleView /> };
   const isNote = r.view === "d" && !!r.id, split = s.split && s.split !== r.id && t.byId.has(s.split) ? s.split : null;
   return (
     <div className={`app ${s.sidebar ? "has-side" : ""}`}>

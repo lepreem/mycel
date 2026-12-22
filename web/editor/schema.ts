@@ -10,10 +10,10 @@ import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table
 import type { Node as PMNode } from "@tiptap/pm/model";
 import type { NodeView } from "@tiptap/pm/view";
 import StarterKit from "@tiptap/starter-kit";
-import katex from "katex";
 import { common, createLowlight } from "lowlight";
 import { ID_TYPES } from "../../shared/pm";
 import { bus } from "../bus";
+import { onRedraw, renderMath } from "./math";
 
 /* ---------- helpers ---------- */
 
@@ -43,12 +43,6 @@ export const localSrc = (src = "") => (/^(assets|emojis)\//.test(src) ? "/assets
 const safeDecode = (s: string) => { try { return decodeURIComponent(s); } catch { return s; } };
 export const isRemote = (src = "") => /^(https?:)?\/\//i.test(src);
 export const safeHref = (href = "") => (/^(https?:|mailto:|tel:|obsidian:|zotero:|file:|#|\/|assets\/)/i.test(href) || !/^[a-z][a-z\d+.-]*:/i.test(href) ? href : "");
-
-export function renderMath(target: HTMLElement, latex: string, block: boolean) {
-  try {
-    katex.render(latex || (block ? "\\text{Empty formula}" : "\\square"), target, { displayMode: block, throwOnError: false, strict: false, trust: false, maxSize: 50, maxExpand: 500 });
-  } catch { target.textContent = latex; }
-}
 
 const attr = <T,>(name: string, def: T, data = `data-${name}`) => ({
   default: def,
@@ -131,7 +125,8 @@ const MathInline = Node.create({
       const paint = (n: PMNode) => { dom.textContent = ""; renderMath(dom, n.attrs.latex, false); };
       paint(node);
       dom.addEventListener("click", () => editor.isEditable && bus.emit("math", { editor, pos: getPos()!, dom }));
-      return { dom, update: (n) => { if (n.type.name !== "mathInline") return false; if (n.attrs.latex !== node.attrs.latex) paint(n); node = n; return true; }, ignoreMutation: () => true };
+      const stop = onRedraw(() => paint(node));
+      return { dom, update: (n) => { if (n.type.name !== "mathInline") return false; if (n.attrs.latex !== node.attrs.latex) paint(n); node = n; return true; }, ignoreMutation: () => true, destroy: stop };
     };
   },
 });
@@ -224,7 +219,8 @@ const MathBlock = Node.create({
       const paint = (n: PMNode) => { dom.textContent = ""; renderMath(dom, n.attrs.latex, true); paintBlock(dom, n); };
       paint(node);
       dom.addEventListener("click", () => editor.isEditable && bus.emit("math", { editor, pos: getPos()!, dom }));
-      return { dom, update: (n) => { if (n.type.name !== "mathBlock") return false; paint(n); return true; }, ignoreMutation: () => true };
+      const stop = onRedraw(() => paint(node));
+      return { dom, update: (n) => { if (n.type.name !== "mathBlock") return false; paint(n); node = n; return true; }, ignoreMutation: () => true, destroy: stop };
     };
   },
 });

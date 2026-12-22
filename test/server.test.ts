@@ -86,6 +86,8 @@ function siyuan() {
   put("20240109000000-ddddddd/.siyuan/conf.json", { name: "Secret", encrypted: true });
   put("20240109000000-ddddddd/20240109000001-ddddddd.sy", "garbage");
   put("storage/riff/20230218211946-2kw8jgx.cards", encode({ c1: { CID: "c1", BID: "20240102000001-bbbbbbb", NDues: null, C: { Due: new Date("2031-02-03T04:05:06Z"), Stability: 42.5, Difficulty: 5.1, ElapsedDays: 3, ScheduledDays: 40, Reps: 7, Lapses: 1, State: 2, LastReview: new Date("2024-05-01T00:00:00Z") } } }));
+  mkdirSync(join(root, "conf"));
+  writeFileSync(join(root, "conf/conf.json"), JSON.stringify({ editor: { katexMacros: '{"\\\\RR":"\\\\mathbb{R}","\\\\abs":"|#1|"}' } }));
   return root;
 }
 
@@ -99,7 +101,7 @@ afterAll(() => { app?.kill(); google.stop(true); rmSync(dir, { recursive: true, 
 
 test("a SiYuan workspace comes across, with flashcard progress", async () => {
   const { report } = await call("/import/path", "POST", { path: siyuan() });
-  expect(report).toMatchObject({ created: 2, cards: { withProgress: 1, fresh: 0 }, assets: { copied: 1, missing: [] }, audit: { checked: 2, differing: [] } });
+  expect(report).toMatchObject({ created: 2, cards: { withProgress: 1, fresh: 0 }, macros: 2, assets: { copied: 1, missing: [] }, audit: { checked: 2, differing: [] } });
   expect(report.links.broken).toBe(0);
   expect(report.failed).toEqual([{ file: "Secret", error: "Encrypted notebook. Decrypt it in SiYuan, then export again." }]);
   const waves = await call("/docs/20240102000000-bbbbbbb");
@@ -107,6 +109,14 @@ test("a SiYuan workspace comes across, with flashcard progress", async () => {
   const card = new Database(join(data, "mycel.db"), { readonly: true }).query<{ due: string; state: string }, []>("SELECT due, state FROM cards").get()!;
   expect(card.due).toBe("2031-02-03T04:05:06.000Z");
   expect(JSON.parse(card.state)).toMatchObject({ stability: 42.5, reps: 7, state: 2 });
+});
+
+test("LaTeX commands from SiYuan join your own, without replacing any", async () => {
+  await call("/preamble", "PUT", { text: "\\newcommand{\\RR}{mine}" });
+  const { report } = await call("/import/path", "POST", { path: join(dir, "SiYuan") });
+  expect(report.macros).toBe(1);
+  expect((await call("/preamble")).text).toBe("\\newcommand{\\RR}{mine}\n\n% From SiYuan\n\\newcommand{\\abs}[1]{|#1|}\n");
+  expect((await call("/import/path", "POST", { path: join(dir, "SiYuan") })).report.macros).toBe(0);
 });
 
 test("importing again leaves notes you've edited alone", async () => {
@@ -192,6 +202,7 @@ test("what lands in Drive is everything, and none of the sign-in details", async
   expect(md).toContain("Light is both");
   expect(md).toContain("../../../assets/pic-20240102000000-ccccccc.png");
   expect(md).toContain("[[Overview]]");
+  expect(new TextDecoder().decode(await src.read("preamble.tex"))).toContain("From SiYuan");
   const copy = join(dir, "copy.db");
   writeFileSync(copy, await src.read("mycel.db"));
   expect(new Database(copy, { readonly: true }).query<{ n: number }, []>("SELECT count(*) AS n FROM docs").get()!.n).toBe(3);

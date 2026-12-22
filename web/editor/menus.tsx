@@ -7,11 +7,12 @@ import {
   AlignCenter, AlignLeft, AlignRight, Bold, Braces, Code2, Columns2, Copy, CopyPlus, Database, FilePlus2, FileText, Hash, Heading1, Heading2, Heading3, Highlighter, Image as ImageIcon, Italic, Layers, Link2, List,
   ListChecks, ListOrdered, Minus, Palette, Paperclip, PanelTopClose, Quote, Rows2, Sigma, SquareCode, Strikethrough, Table2, Text, Trash2, Underline, Workflow, MessageSquareWarning, CalendarDays, Radical,
 } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { bus } from "../bus";
-import { api, attempt, loadTree, toast, type Hit } from "../store";
+import { api, attempt, go, loadTree, toast, type Hit } from "../store";
 import { insertFiles } from "./plugins";
-import { renderMath } from "./schema";
+import { example, usage, type Command } from "../../shared/preamble";
+import { BUILT_IN, getPreamble, mathError, renderMath } from "./math";
 
 /* ---------- a popup that stays on screen ---------- */
 
@@ -233,6 +234,25 @@ function AttrEditor({ t, attr, label, math, onClose }: { t: Target; attr: string
     }
     onClose();
   }, []);
+  const [caret, setCaret] = useState(0), [pick, setPick] = useState(-1);
+  const mine = math ? getPreamble().commands : [];
+  // The command being typed at the cursor, and what it could turn into.
+  const typed = math ? value.slice(0, caret).match(/\\[a-zA-Z]*$/)?.[0] ?? "" : "";
+  const ideas = useMemo(() => {
+    if (!typed) return [];
+    const own = mine.filter((c) => c.name.startsWith(typed)).map((c: Command) => ({ name: c.name, text: usage(c), show: example(c), own: true }));
+    const names = new Set(own.map((c) => c.name));
+    const rest = typed.length < 2 ? [] : BUILT_IN.map((t) => ({ name: t.replace(/\{\}/g, ""), text: t.includes("{}") ? t : t + " ", show: "", own: false })).filter((c) => c.name.startsWith(typed) && !names.has(c.name));
+    const all = [...own, ...rest.sort((x, y) => x.name.length - y.name.length)].slice(0, 6);
+    return all.length === 1 && all[0]!.name === typed ? [] : all;
+  }, [typed]);
+  const wrong = useMemo(() => (math && value.trim() && !typed ? mathError(value, !inline) : ""), [value, typed]);
+  const accept = (text: string) => {
+    const from = caret - typed.length, hole = text.indexOf("{}"), to = from + (hole >= 0 ? hole + 1 : text.length);
+    write(value.slice(0, from) + text + value.slice(caret).replace(/^[a-zA-Z]+/, ""));
+    setPick(-1); setCaret(to);
+    requestAnimationFrame(() => { ref.current?.focus(); ref.current?.setSelectionRange(to, to); });
+  };
   const snippet = (s: string) => {
     const el = ref.current!, a = el.selectionStart, picked = value.slice(a, el.selectionEnd), hole = s.indexOf("{}");
     const text = hole >= 0 ? s.slice(0, hole + 1) + picked + s.slice(hole + 1) : s;
@@ -244,9 +264,18 @@ function AttrEditor({ t, attr, label, math, onClose }: { t: Target; attr: string
   return (
     <Popup rect={rect} onClose={close} className="attr-editor">
       {math && <div className="snippets">{SNIPPETS.map(([show, s]) => <button key={show} type="button" title={s.trim()} onMouseDown={(e) => { e.preventDefault(); snippet(s); }}><Tex tex={show} /></button>)}</div>}
+      {mine.length > 0 && <div className="snippets is-mine" aria-label="Your commands">{mine.slice(0, 20).map((c) => <button key={c.name} type="button" title={c.name} onMouseDown={(e) => { e.preventDefault(); snippet(usage(c)); }}><Tex tex={example(c)} /></button>)}</div>}
       <textarea ref={ref} value={value} rows={inline ? 1 : 4} spellCheck={false} aria-label={math ? "LaTeX" : label} placeholder={math ? "LaTeX, like \\frac{a}{b}" : attr === "sql" ? "SELECT * FROM blocks WHERE …" : "<b>HTML</b>"}
-        onChange={(e) => write(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && (inline ? !e.shiftKey : e.metaKey || e.ctrlKey)) { e.preventDefault(); close(true); } }} />
-      <footer><span>{inline ? "Enter to finish" : "⌘ or Ctrl + Enter to finish"}</span><button type="button" className="chip-btn" onClick={() => close(true)}>Done</button></footer>
+        onSelect={(e) => setCaret(e.currentTarget.selectionStart)} onChange={(e) => { write(e.target.value); setCaret(e.target.selectionStart); setPick(-1); }} onKeyDown={(e) => {
+          if (ideas.length && !e.nativeEvent.isComposing) {
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setPick((p) => (p + (e.key === "ArrowDown" ? 1 : p < 0 ? 0 : -1) + ideas.length) % ideas.length); return; }
+            // Enter still finishes the formula unless you've moved into the list.
+            if ((e.key === "Tab" && !e.shiftKey) || (e.key === "Enter" && pick >= 0)) { e.preventDefault(); accept(ideas[Math.max(0, pick)]!.text); return; }
+          }
+          if (e.key === "Enter" && (inline ? !e.shiftKey : e.metaKey || e.ctrlKey)) { e.preventDefault(); close(true); } }} />
+      {ideas.length > 0 && <ul className="ideas" aria-label="Suggestions">{ideas.map((c, i) => <li key={c.name}><button type="button" className={i === Math.max(0, pick) ? "is-on" : ""} onMouseDown={(e) => { e.preventDefault(); accept(c.text); }}><code>{c.name}</code><Tex tex={c.show || c.text.replace("{}", "{x}").replace("{}", "{y}")} />{i === Math.max(0, pick) && <kbd>Tab</kbd>}</button></li>)}</ul>}
+      {wrong && <p className="math-wrong" role="status">{wrong}</p>}
+      <footer><span>{inline ? "Enter to finish" : "⌘ or Ctrl + Enter to finish"}</span><span className="foot-btns">{math && <button type="button" className="chip-btn" onClick={() => { close(); go("preamble"); }}>Edit preamble</button>}<button type="button" className="chip-btn" onClick={() => close(true)}>Done</button></span></footer>
     </Popup>
   );
 }

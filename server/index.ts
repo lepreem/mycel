@@ -15,6 +15,7 @@ import { docMarkdown } from "./export";
 import { importMarkdown } from "./import/markdown";
 import { importSiyuan } from "./import/siyuan";
 import { openSource } from "./import/source";
+import { getPreamble, savePreamble } from "./preamble";
 import { CSP, lockNetwork } from "./network";
 
 lockNetwork();
@@ -105,6 +106,12 @@ on("GET", "/events", ({ req }) => { server.timeout(req, 0); return subscribe(); 
 on("GET", "/tree", () => docs.tree());
 on("GET", "/home", () => home());
 on("GET", "/graph", () => graph());
+on("GET", "/preamble", () => ({ text: getPreamble() }));
+on("PUT", "/preamble", async ({ req }) => {
+  const b = await body(req);
+  if (typeof b.text !== "string" || b.text.length > 500_000) throw new HttpError(400, "That preamble is too long");
+  savePreamble(b.text, b.client);
+});
 on("GET", "/tags", () => db.query("SELECT g.tag, count(*) AS n FROM doc_tags g JOIN docs d ON d.id = g.root_id WHERE d.deleted_at IS NULL GROUP BY g.tag ORDER BY n DESC, g.tag").all());
 on("GET", "/search", ({ url }) => search(url.searchParams.get("q") ?? ""));
 on("GET", "/suggest", ({ url }) => suggest(url.searchParams.get("q") ?? "", url.searchParams.get("not") ?? undefined));

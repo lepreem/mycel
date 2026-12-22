@@ -134,7 +134,7 @@ function menu() {
     ] },
     { role: "editMenu" },
     { label: "Go", submenu: [
-      item("Search", "search"), { type: "separator" }, item("Home", "home", "CmdOrCtrl+Shift+1"), item("Graph", "graph", "CmdOrCtrl+Shift+2"), item("Flashcards", "cards", "CmdOrCtrl+Shift+3"), { type: "separator" },
+      item("Search", "search"), { type: "separator" }, item("Home", "home", "CmdOrCtrl+1"), item("Graph", "graph", "CmdOrCtrl+2"), item("Flashcards", "cards", "CmdOrCtrl+3"), item("LaTeX Preamble", "preamble", "CmdOrCtrl+4"), { type: "separator" },
       { label: "Back", accelerator: "CmdOrCtrl+[", click: () => win?.webContents.navigationHistory.goBack() }, { label: "Forward", accelerator: "CmdOrCtrl+]", click: () => win?.webContents.navigationHistory.goForward() },
     ] },
     { label: "View", submenu: [{ role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }, { type: "separator" }, { role: "togglefullscreen" }] },

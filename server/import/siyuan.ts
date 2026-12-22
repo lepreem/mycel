@@ -11,6 +11,7 @@ import { ASSET_DIR, DATA_DIR, db } from "../db";
 import { createDoc, createNotebook, getRow, replaceImported } from "../docs";
 import { publish } from "../events";
 import { convertDoc, convertedText, iconOf, sourceText, type SyNode } from "./siyuan-convert";
+import { addSiyuanMacros } from "../preamble";
 import type { Source } from "./source";
 
 export type Report = {
@@ -25,6 +26,8 @@ export type Report = {
   failed: { file: string; error: string }[];
   assets: { copied: number; present: number; missing: string[] };
   cards: { withProgress: number; fresh: number };
+  /** LaTeX commands set up in SiYuan, added to the preamble. */
+  macros: number;
   changes: { kind: string; count: number; examples: string[] }[];
   /** Each note's text compared with the original file, character by character. */
   audit: { checked: number; differing: string[] };
@@ -40,7 +43,7 @@ export async function importSiyuan(src: Source): Promise<Report> {
   if (!sy.length) throw new Error("No SiYuan notes (.sy files) in there. In SiYuan, use the notebook menu → Export → SiYuan .sy.zip.");
   const report: Report = {
     notebooks: [], created: 0, updated: 0, unchanged: 0, kept: [], trashed: [], failed: [], assets: { copied: 0, present: 0, missing: [] },
-    cards: { withProgress: 0, fresh: 0 }, changes: [], audit: { checked: 0, differing: [] }, links: { total: 0, broken: 0 },
+    cards: { withProgress: 0, fresh: 0 }, macros: 0, changes: [], audit: { checked: 0, differing: [] }, links: { total: 0, broken: 0 },
   };
   const progress = (stage: string, done: number, total: number) => publish({ type: "import", stage, done, total });
 
@@ -141,6 +144,12 @@ export async function importSiyuan(src: Source): Promise<Report> {
     mkdirSync(dirname(to), { recursive: true });
     await src.copyTo(from, to);
     report.assets.copied++;
+  }
+
+  /* LaTeX macros. Only a workspace folder has them; SiYuan leaves its settings out of exports. */
+  const conf = src.files.find((f) => /(^|\/)conf\/conf\.json$/.test(f)), macros = conf && (await json(src, conf))?.editor?.katexMacros;
+  if (typeof macros === "string" && macros.trim()) {
+    try { report.macros = addSiyuanMacros(macros); } catch { report.failed.push({ file: "SiYuan's KaTeX macros", error: "Couldn't read them. Copy them into the LaTeX preamble by hand." }); }
   }
 
   /* flashcards */
