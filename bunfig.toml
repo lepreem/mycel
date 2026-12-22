@@ -1,0 +1,3 @@
+[install]
+# Same supply-chain rule as clAInt: only install versions at least 60 days old.
+minimumReleaseAge = 5184000

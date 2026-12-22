@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "target": "ESNext", "module": "Preserve", "moduleResolution": "bundler", "lib": ["ESNext", "DOM", "DOM.Iterable"], "jsx": "react-jsx",
+    "strict": true, "noUncheckedIndexedAccess": true, "skipLibCheck": true, "noEmit": true, "allowArbitraryExtensions": true, "allowImportingTsExtensions": true, "types": ["bun"]
+  },
+  "include": ["shared", "server", "web", "test"]
+}
